@@ -20,59 +20,58 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-/** Iterator that concatenates multiple iterables into a single iterator. */
+/**
+ * Iterator that concatenates multiple iterables into a single iterator.
+ */
 class CompositeIterator<E> implements Iterator<E> {
-  private final Iterator<Iterable<E>> iterableIterator;
-  private Iterator<E> iterator;
-  private E next;
 
-  private CompositeIterator(Iterable<Iterable<E>> iterableIterator) {
-    this.iterableIterator = iterableIterator.iterator();
-    advance();
-  }
+    private final Iterator<Iterable<E>> iterableIterator;
 
-  /** Returns an iterable that concatenates multiple iterables. */
-  static <E> Iterable<E> concat(List<Iterable<E>> iterables) {
-    return () -> new CompositeIterator<>(iterables);
-  }
+    private Iterator<E> iterator;
 
-  @Override
-  public boolean hasNext() {
-    return next != null;
-  }
+    private E next;
 
-  @Override
-  public E next() {
-    if (!hasNext()) {
-      throw new NoSuchElementException();
+    private CompositeIterator(Iterable<Iterable<E>> iterableIterator) {
+        this.iterableIterator = iterableIterator.iterator();
+        advance();
     }
-    E result = next;
-    advance();
-    return result;
-  }
 
-  private void advance() {
-    next = null;
-
-    // Try to get next value from the current iterator.
-    while (next == null) {
-      if (iterator != null && iterator.hasNext()) {
-        next = iterator.next();
-        return;
-      }
-
-      // Current iterator exhausted. Move to next iterator.
-      if (!iterableIterator.hasNext()) {
-        return;
-      }
-      iterator = iterableIterator.next().iterator();
+    /**
+     * Returns an iterable that concatenates multiple iterables.
+     */
+    static <E> Iterable<E> concat(List<Iterable<E>> iterables) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-  }
 
-  @Override
-  public void remove() {
-    throw new UnsupportedOperationException();
-  }
+    @Override
+    public boolean hasNext() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public E next() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    private void advance() {
+        next = null;
+        // Try to get next value from the current iterator.
+        while (next == null) {
+            if (iterator != null && iterator.hasNext()) {
+                next = iterator.next();
+                return;
+            }
+            // Current iterator exhausted. Move to next iterator.
+            if (!iterableIterator.hasNext()) {
+                return;
+            }
+            iterator = iterableIterator.next().iterator();
+        }
+    }
+
+    @Override
+    public void remove() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }
-
 // End CompositeIterator.java

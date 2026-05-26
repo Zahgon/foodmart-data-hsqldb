@@ -31,140 +31,136 @@ import java.util.NoSuchElementException;
  * false from hasNext() when the CSV file is exhausted.
  */
 class StatementGenerator implements Iterator<String> {
-  private final String tableName;
-  private final BufferedReader reader;
-  private final List<String> columnNames;
-  private final List<Integer> columnTypes;
-  private String nextStatement;
 
-  StatementGenerator(
-      Class<?> resourceClass, String tableName, List<Integer> columnTypes) {
-    this.tableName = tableName;
-    this.columnTypes = columnTypes;
-    String csvPath = "/csv/" + tableName.toLowerCase() + ".csv";
-    try {
-      InputStream is = resourceClass.getResourceAsStream(csvPath);
-      if (is == null) {
-        throw new RuntimeException("CSV file not found: " + csvPath);
-      }
-      this.reader = new BufferedReader(new InputStreamReader(is));
+    private final String tableName;
 
-      // Read header line
-      String headerLine = reader.readLine();
-      this.columnNames = parseCsvLine(headerLine);
+    private final BufferedReader reader;
 
-      // Read first data line
-      advance();
-    } catch (IOException e) {
-      throw new RuntimeException("Failed to read CSV file: " + csvPath, e);
-    }
-  }
+    private final List<String> columnNames;
 
-  @Override
-  public boolean hasNext() {
-    return nextStatement != null;
-  }
+    private final List<Integer> columnTypes;
 
-  @Override
-  public String next() {
-    if (!hasNext()) {
-      throw new NoSuchElementException();
-    }
-    String result = nextStatement;
-    advance();
-    return result;
-  }
+    private String nextStatement;
 
-  private void advance() {
-    nextStatement = null;
-    try {
-      String line;
-      while ((line = reader.readLine()) != null) {
-        if (!line.trim().isEmpty()) {
-          nextStatement = generateInsertStatement(line);
-          return;
+    StatementGenerator(Class<?> resourceClass, String tableName, List<Integer> columnTypes) {
+        this.tableName = tableName;
+        this.columnTypes = columnTypes;
+        String csvPath = "/csv/" + tableName.toLowerCase() + ".csv";
+        try {
+            InputStream is = resourceClass.getResourceAsStream(csvPath);
+            if (is == null) {
+                throw new RuntimeException("CSV file not found: " + csvPath);
+            }
+            this.reader = new BufferedReader(new InputStreamReader(is));
+            // Read header line
+            String headerLine = reader.readLine();
+            this.columnNames = parseCsvLine(headerLine);
+            // Read first data line
+            advance();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to read CSV file: " + csvPath, e);
         }
-      }
-      // EOF reached, close reader
-      reader.close();
-    } catch (IOException e) {
-      closeReader();
-      throw new RuntimeException("Error reading CSV file", e);
     }
-  }
 
-  /** Generates a single INSERT statement from a CSV line. */
-  private String generateInsertStatement(String line) {
-    final StringBuilder b = new StringBuilder("INSERT INTO \"");
-    b.append(tableName).append("\" VALUES(");
+    @Override
+    public boolean hasNext() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-    final List<String> values = parseCsvLine(line);
-    for (int i = 0; i < values.size(); i++) {
-      if (i > 0) {
-        b.append(",");
-      }
-      String value = values.get(i);
-      int type = columnTypes.get(i);
-      if (value.isEmpty()) {
-        b.append("NULL");
-      } else {
-        switch (type) {
-          case Types.VARCHAR:
-          case Types.CHAR:
-          case Types.LONGVARCHAR:
-          case Types.DATE:
-          case Types.TIMESTAMP:
-            b.append("'").append(value.replace("'", "''")).append("'");
-            break;
-          case Types.BOOLEAN:
-            b.append(value.equalsIgnoreCase("TRUE") ? "TRUE" : "FALSE");
-            break;
-          default:
-            // Numeric types
-            b.append(value);
-            break;
+    @Override
+    public String next() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    private void advance() {
+        nextStatement = null;
+        try {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (!line.trim().isEmpty()) {
+                    nextStatement = generateInsertStatement(line);
+                    return;
+                }
+            }
+            // EOF reached, close reader
+            reader.close();
+        } catch (IOException e) {
+            closeReader();
+            throw new RuntimeException("Error reading CSV file", e);
         }
-      }
     }
-    b.append(")");
-    return b.toString();
-  }
 
-  private void closeReader() {
-    try {
-      reader.close();
-    } catch (IOException e) {
-      // Ignore close errors
+    /**
+     * Generates a single INSERT statement from a CSV line.
+     */
+    private String generateInsertStatement(String line) {
+        final StringBuilder b = new StringBuilder("INSERT INTO \"");
+        b.append(tableName).append("\" VALUES(");
+        final List<String> values = parseCsvLine(line);
+        for (int i = 0; i < values.size(); i++) {
+            if (i > 0) {
+                b.append(",");
+            }
+            String value = values.get(i);
+            int type = columnTypes.get(i);
+            if (value.isEmpty()) {
+                b.append("NULL");
+            } else {
+                switch(type) {
+                    case Types.VARCHAR:
+                    case Types.CHAR:
+                    case Types.LONGVARCHAR:
+                    case Types.DATE:
+                    case Types.TIMESTAMP:
+                        b.append("'").append(value.replace("'", "''")).append("'");
+                        break;
+                    case Types.BOOLEAN:
+                        b.append(value.equalsIgnoreCase("TRUE") ? "TRUE" : "FALSE");
+                        break;
+                    default:
+                        // Numeric types
+                        b.append(value);
+                        break;
+                }
+            }
+        }
+        b.append(")");
+        return b.toString();
     }
-  }
 
-  @Override
-  public void remove() {
-    throw new UnsupportedOperationException();
-  }
+    private void closeReader() {
+        try {
+            reader.close();
+        } catch (IOException e) {
+            // Ignore close errors
+        }
+    }
 
-  /** Parses a CSV line, handling quoted values. */
-  private static List<String> parseCsvLine(String line) {
-    final List<String> values = new ArrayList<>();
-    final StringBuilder current = new StringBuilder();
-    boolean inQuotes = false;
+    @Override
+    public void remove() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-    for (int i = 0; i < line.length(); i++) {
-      char c = line.charAt(i);
-
-      if (c == '"') {
-        inQuotes = !inQuotes;
-      } else if (c == ',' && !inQuotes) {
+    /**
+     * Parses a CSV line, handling quoted values.
+     */
+    private static List<String> parseCsvLine(String line) {
+        final List<String> values = new ArrayList<>();
+        final StringBuilder current = new StringBuilder();
+        boolean inQuotes = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '"') {
+                inQuotes = !inQuotes;
+            } else if (c == ',' && !inQuotes) {
+                values.add(current.toString());
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
         values.add(current.toString());
-        current.setLength(0);
-      } else {
-        current.append(c);
-      }
+        return values;
     }
-    values.add(current.toString());
-
-    return values;
-  }
 }
-
 // End StatementGenerator.java
